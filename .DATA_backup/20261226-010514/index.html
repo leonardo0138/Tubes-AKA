@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GroupCount Analyzer — Analisis Algoritma Pembagian Kelompok</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#beranda" class="brand" data-nav="beranda" aria-label="GroupCount Analyzer Beranda">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <span class="brand-text">
+          <strong>GroupCount Analyzer</strong>
+          <small>S1 Informatika · Telkom University Purwokerto</small>
+        </span>
+      </a>
+      <nav class="nav" aria-label="Navigasi utama">
+        <button type="button" class="nav-btn active" data-section="beranda">Beranda</button>
+        <button type="button" class="nav-btn" data-section="hitung">Hitung</button>
+        <button type="button" class="nav-btn" data-section="benchmark">Benchmark</button>
+        <button type="button" class="nav-btn" data-section="grafik">Grafik</button>
+      </nav>
+    </div>
+    <div class="worker-strip" role="status" aria-live="polite">
+      <div class="worker-strip-inner">
+        <span id="workerStatusDot" class="status-dot dot-loading"></span>
+        <span id="workerStatusText">Mengkalibrasi Web Worker &amp; batas rekursi…</span>
+        <span class="strip-sep" aria-hidden="true">•</span>
+        <span id="envIsolationText" class="mono-subtle">Memeriksa timer…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== SECTION 1: BERANDA (FR-01) ==================== -->
+    <section id="section-beranda" class="page-section active" aria-labelledby="heading-beranda">
+      <div class="hero-card">
+        <div class="hero-grid">
+          <div>
+            <span class="eyebrow">Analisis Kompleksitas Algoritma</span>
+            <h1 id="heading-beranda">Berapa cara membagi <em>n</em> mahasiswa ke kelompok berukuran <em>k</em>?</h1>
+            <p class="hero-lead">
+              <strong>GroupCount Analyzer</strong> membandingkan waktu eksekusi algoritma <strong>iteratif</strong> dan
+              <strong>rekursif</strong> untuk menghitung partisi kelompok mahasiswa tak berlabel menggunakan aritmetika
+              presisi penuh (<code>BigInt</code>) dan mode modulo <code>1.000.000.007</code> di dalam Web Worker.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary" data-goto="hitung">Mulai Menghitung</button>
+              <button type="button" class="btn btn-secondary" data-goto="benchmark">Jalankan Benchmark</button>
+              <button type="button" class="btn btn-ghost" data-goto="grafik">Lihat Grafik</button>
+            </div>
+          </div>
+          <div class="hero-highlights">
+            <div class="stat-tile">
+              <span class="stat-label">Dataset Referensi</span>
+              <span class="stat-value">1.000 baris · 8 kolom</span>
+              <span class="stat-note">Students Performance in Exams (Kaggle). Nilai <code>n &gt; 1.000</code> diberi label sintetis.</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Contoh Cepat</span>
+              <span class="stat-value mono">T(6, 2) = 15 &nbsp;|&nbsp; T(7, 3) = 70</span>
+              <span class="stat-note">Mahasiswa berbeda, kelompok tanpa label, urutan anggota tidak diperhatikan.</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Kalibrasi Worker</span>
+              <span id="homeCalibValue" class="stat-value mono">Menghitung…</span>
+              <span class="stat-note">Batas aman <code>D_aman = 0,7 × D_maks</code> untuk mencegah stack overflow.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <h2>Model Matematis &amp; Rekurens</h2>
+          <p class="muted">Dengan <code>m = ⌊n / k⌋</code> (kelompok penuh) dan <code>s = n mod k</code> (sisa mahasiswa):</p>
+          <div class="formula-box">
+            <div class="formula-main">T(n, k) = n! / ((k!)<sup>m</sup> · m! · s!) = C(n, s) · ∏<sub>j=1..m</sub> C(j·k − 1, k − 1)</div>
+            <div class="formula-sub">P(0) = 1 &nbsp;;&nbsp; P(t) = P(t − k) · C(t − 1, k − 1) &nbsp;;&nbsp; T(n, k) = P(n − s) · C(n, s)</div>
+            <div class="formula-sub">C(a, 0) = 1 &nbsp;;&nbsp; C(a, b) = C(a − 1, b − 1) · a / b &nbsp;(dengan b = min(b, a − b))</div>
+          </div>
+          <ul class="clean-list">
+            <li>Setiap mahasiswa dapat dibedakan; kelompok penuh tidak berlabel sehingga dibagi <code>m!</code>.</li>
+            <li>Jika <code>s &gt; 0</code>, sisa mahasiswa membentuk satu kelompok berukuran <code>s &lt; k</code>.</li>
+            <li>Kasus khusus: <code>T(n, k) = 1</code> bila <code>k = 1</code> atau <code>k ≥ n</code>.</li>
+            <li>Mode modulo memakai <code>p = 1.000.000.007</code> dengan invers modular yang disiapkan di luar pengukuran.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h2>Kompleksitas Teoretis</h2>
+          <p class="muted">Kedua algoritma melakukan operasi aritmetika yang sama dengan urutan identik.</p>
+          <div class="table-wrap compact">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Kasus</th>
+                  <th>Instans</th>
+                  <th>Operasi Satuan</th>
+                  <th>Model Bit</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Terbaik</td>
+                  <td><code>k = 1</code> atau <code>k ≥ n</code></td>
+                  <td class="mono">Θ(1)</td>
+                  <td class="mono">Θ(1)</td>
+                </tr>
+                <tr>
+                  <td>Rata-rata</td>
+                  <td><code>k</code> seragam 1..n</td>
+                  <td class="mono">Θ(n)</td>
+                  <td class="mono">O(n² log² n)</td>
+                </tr>
+                <tr>
+                  <td>Terburuk</td>
+                  <td><code>1 &lt; k &lt; n</code> puncak</td>
+                  <td class="mono">Θ(n)</td>
+                  <td class="mono">Ω(n²), O(n² log² n)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="space-chips">
+            <span class="chip chip-iter">Iteratif: stack O(1), ruang O(L) bit</span>
+            <span class="chip chip-rec">Rekursif: stack O(m + k), ruang O(L) bit</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <h2>Arsitektur 2 Thread (Anti-Freeze)</h2>
+          <div class="arch-diagram" aria-label="Diagram arsitektur thread utama dan Web Worker">
+            <div class="arch-node">
+              <strong>Thread Utama (UI)</strong>
+              <span>Validator · Tabel Hasil · Chart.js · Ekspor CSV/PNG · Timeout 10 dtk</span>
+            </div>
+            <div class="arch-arrow" aria-hidden="true">⇄<br /><small>postMessage</small></div>
+            <div class="arch-node arch-node-worker">
+              <strong>Web Worker (Komputasi)</strong>
+              <span>Kalibrasi Stack · Iteratif · Rekursif · Median Timer · Cek Kesamaan</span>
+            </div>
+          </div>
+          <p class="muted small">
+            Jika sampel melewati 10 detik atau tombol Batal ditekan, thread utama menghentikan worker lalu membuat dan mengkalibrasi ulang worker baru.
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="card-head-inline">
+            <h2>Uji Kebenaran &amp; Nilai Acuan (Bab 7)</h2>
+            <button type="button" id="runTestsBtn" class="btn btn-secondary btn-sm">Jalankan Uji Acuan</button>
+          </div>
+          <p class="muted small">
+            Memverifikasi <code>TC-01</code>, <code>TC-02</code>, <code>TC-06</code>, <code>TC-07</code>, brute force <code>n = 1..9</code>, rumus <code>N(n,k)</code>, dan nilai acuan <code>k = 5</code>.
+          </p>
+          <div id="testSummary" class="test-summary muted small">Belum dijalankan.</div>
+          <div id="testResultsWrap" class="test-results hidden"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 2: HITUNG (SINGLE RUN) ==================== -->
+    <section id="section-hitung" class="page-section" aria-labelledby="heading-hitung">
+      <div class="section-head">
+        <div>
+          <h1 id="heading-hitung">Hitung Satu Pasangan (n, k)</h1>
+          <p class="muted">Uji cepat kebenaran dan waktu eksekusi untuk satu kombinasi jumlah mahasiswa dan ukuran kelompok.</p>
+        </div>
+      </div>
+
+      <div class="grid-calc">
+        <form id="singleForm" class="card form-card" novalidate>
+          <div class="field-group">
+            <span class="field-label">Mode Algoritma</span>
+            <div class="segmented" role="radiogroup" aria-label="Mode algoritma hitung cepat">
+              <label class="seg-item"><input type="radio" name="singleMode" value="iter" /><span>Iteratif</span></label>
+              <label class="seg-item"><input type="radio" name="singleMode" value="rec" /><span>Rekursif</span></label>
+              <label class="seg-item"><input type="radio" name="singleMode" value="both" checked /><span>Keduanya</span></label>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Mode Aritmetika</span>
+            <div class="segmented" role="radiogroup" aria-label="Mode aritmetika hitung cepat">
+              <label class="seg-item"><input type="radio" name="singleArith" value="exact" checked /><span>Eksak (BigInt)</span></label>
+              <label class="seg-item"><input type="radio" name="singleArith" value="mod" /><span>Modulo 1.000.000.007</span></label>
+            </div>
+          </div>
+
+          <div class="input-row">
+            <div class="field-group">
+              <label for="singleN" class="field-label">Jumlah mahasiswa (n)</label>
+              <input id="singleN" type="text" inputmode="numeric" value="1000" placeholder="1 – 20000" autocomplete="off" />
+            </div>
+            <div class="field-group">
+              <label for="singleK" class="field-label">Ukuran kelompok (k)</label>
+              <input id="singleK" type="text" inputmode="numeric" value="5" placeholder="1 – 20000" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Contoh cepat</span>
+            <div class="chip-bar">
+              <button type="button" class="preset-chip" data-single-pair="4,2">(4, 2)</button>
+              <button type="button" class="preset-chip" data-single-pair="6,2">(6, 2)</button>
+              <button type="button" class="preset-chip" data-single-pair="7,3">(7, 3)</button>
+              <button type="button" class="preset-chip" data-single-pair="11,3">(11, 3)</button>
+              <button type="button" class="preset-chip" data-single-pair="50,5">(50, 5)</button>
+              <button type="button" class="preset-chip" data-single-pair="1000,5">(1000, 5)</button>
+              <button type="button" class="preset-chip" data-single-pair="10000,5">(10000, 5)</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="singleSamples" class="field-label">Jumlah sampel pengukuran</label>
+            <input id="singleSamples" type="number" min="1" max="25" step="1" value="7" />
+          </div>
+
+          <div id="singleEstimateBox" class="estimate-box">
+            Perkiraan: kedalaman rekursi <strong>204</strong> (aman)
+          </div>
+          <div id="singleValidationMsg" class="msg-box hidden" role="alert"></div>
+
+          <div class="btn-row">
+            <button type="submit" id="singleRunBtn" class="btn btn-primary">Hitung Sekarang</button>
+            <button type="button" id="singleCancelBtn" class="btn btn-danger" disabled>Batal</button>
+          </div>
+        </form>
+
+        <div class="card result-card">
+          <div class="card-head-inline">
+            <h2>Hasil Perhitungan</h2>
+            <span id="singleStatusBadge" class="status-pill status-idle">Siap</span>
+          </div>
+
+          <div id="singleResultEmpty" class="empty-state">
+            Masukkan nilai <code>n</code> dan <code>k</code> lalu klik <strong>Hitung Sekarang</strong> untuk melihat hasil eksak/modulo dan perbandingan waktu.
+          </div>
+
+          <div id="singleResultContent" class="hidden">
+            <div class="result-meta-badges" id="singleMetaBadges"></div>
+
+            <div class="big-result-box">
+              <div class="big-result-head">
+                <span id="singleResultLabel" class="muted small">T(1000, 5)</span>
+                <button type="button" id="singleCopyBtn" class="btn btn-ghost btn-sm">Salin Nilai Lengkap</button>
+              </div>
+              <div id="singleResultValue" class="big-result-value mono">—</div>
+              <div id="singleResultSub" class="muted small"></div>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <span class="metric-label">Iteratif (median)</span>
+                <span id="singleIterTime" class="metric-val mono">—</span>
+                <span id="singleIterRange" class="metric-sub mono">—</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">Rekursif (median)</span>
+                <span id="singleRecTime" class="metric-val mono">—</span>
+                <span id="singleRecRange" class="metric-sub mono">—</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">Selisih (Rek − Iter)</span>
+                <span id="singleDiff" class="metric-val mono">—</span>
+                <span id="singleSpeedup" class="metric-sub">Speedup: —</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">Kompleksitas Instans</span>
+                <span id="singleOps" class="metric-val mono">—</span>
+                <span id="singleDepth" class="metric-sub mono">d = —</span>
+              </div>
+            </div>
+
+            <p id="singleNote" class="muted small note-line hidden"></p>
+
+            <div class="btn-row">
+              <button type="button" id="singleAddToTableBtn" class="btn btn-secondary btn-sm">Tambahkan ke Tabel Benchmark</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 3: BENCHMARK (FR-02, FR-03, FR-04) ==================== -->
+    <section id="section-benchmark" class="page-section" aria-labelledby="heading-benchmark">
+      <div class="section-head">
+        <div>
+          <h1 id="heading-benchmark">Benchmark &amp; Tabel Hasil</h1>
+          <p class="muted">Jalankan pengujian pertumbuhan <code>n</code>, penyapuan <code>k</code> untuk worst case, atau daftar pasangan khusus.</p>
+        </div>
+      </div>
+
+      <form id="benchForm" class="card form-card" novalidate>
+        <div class="bench-controls-grid">
+          <div class="field-group">
+            <span class="field-label">Mode Algoritma</span>
+            <div class="segmented" role="radiogroup" aria-label="Mode algoritma benchmark">
+              <label class="seg-item"><input type="radio" name="benchMode" value="iter" /><span>Iteratif</span></label>
+              <label class="seg-item"><input type="radio" name="benchMode" value="rec" /><span>Rekursif</span></label>
+              <label class="seg-item"><input type="radio" name="benchMode" value="both" checked /><span>Keduanya</span></label>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Mode Aritmetika</span>
+            <div class="segmented" role="radiogroup" aria-label="Mode aritmetika benchmark">
+              <label class="seg-item"><input type="radio" name="benchArith" value="exact" checked /><span>Eksak (BigInt)</span></label>
+              <label class="seg-item"><input type="radio" name="benchArith" value="mod" /><span>Modulo 1.000.000.007</span></label>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="benchSamples" class="field-label">Sampel per titik (median)</label>
+            <input id="benchSamples" type="number" min="1" max="25" step="1" value="7" />
+          </div>
+        </div>
+
+        <div class="bench-controls-grid">
+          <div class="field-group">
+            <label for="benchN" class="field-label">Nilai n (satu atau pisahkan koma)</label>
+            <input id="benchN" type="text" value="1000" placeholder="mis. 1, 10, 50, 100, 1000" autocomplete="off" />
+            <div class="chip-bar mt-xs">
+              <button type="button" class="preset-chip" data-bench-n="1">1</button>
+              <button type="button" class="preset-chip" data-bench-n="10">10</button>
+              <button type="button" class="preset-chip" data-bench-n="20">20</button>
+              <button type="button" class="preset-chip" data-bench-n="50">50</button>
+              <button type="button" class="preset-chip" data-bench-n="100">100</button>
+              <button type="button" class="preset-chip" data-bench-n="200">200</button>
+              <button type="button" class="preset-chip" data-bench-n="500">500</button>
+              <button type="button" class="preset-chip" data-bench-n="1000">1000</button>
+              <button type="button" class="preset-chip" data-bench-n="2000">2000</button>
+              <button type="button" class="preset-chip" data-bench-n="5000">5000</button>
+              <button type="button" class="preset-chip" data-bench-n="10000">10000</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="benchKList" class="field-label">Nilai / Daftar k (pisahkan koma, bisa tulis <code>n/3</code>)</label>
+            <input id="benchKList" type="text" value="2, 5, 333" placeholder="mis. 2, 5, n/3" autocomplete="off" />
+            <div class="preset-scenarios mt-xs">
+              <button type="button" id="presetGrowthBtn" class="btn btn-ghost btn-xs">Preset Pertumbuhan n (TC-05)</button>
+              <button type="button" id="presetSweepKBtn" class="btn btn-ghost btn-xs">Preset Sapu k, n=10.000 (TC-04)</button>
+              <button type="button" id="presetEdgeBtn" class="btn btn-ghost btn-xs">Preset Ekstrem &amp; Sisa</button>
+            </div>
+          </div>
+        </div>
+
+        <details class="advanced-opts">
+          <summary>Opsi lanjut (uji fallback stack TC-09 &amp; batas waktu)</summary>
+          <div class="advanced-grid">
+            <div class="field-group">
+              <label for="overrideDSafe" class="field-label">Override D_aman (opsional, kosongkan untuk kalibrasi otomatis)</label>
+              <input id="overrideDSafe" type="number" min="1" max="200000" placeholder="Otomatis dari worker" />
+            </div>
+            <div class="field-group">
+              <label for="targetSampleMs" class="field-label">Target durasi batch per sampel (ms)</label>
+              <input id="targetSampleMs" type="number" min="5" max="200" value="20" />
+            </div>
+          </div>
+        </details>
+
+        <div id="benchEstimateBox" class="estimate-box"></div>
+        <div id="benchValidationMsg" class="msg-box hidden" role="alert"></div>
+
+        <div class="bench-action-bar">
+          <div class="btn-row">
+            <button type="submit" id="benchRunBtn" class="btn btn-primary">Jalankan</button>
+            <button type="button" id="benchCancelBtn" class="btn btn-danger" disabled>Batal</button>
+            <button type="button" id="benchClearBtn" class="btn btn-ghost">Hapus Hasil</button>
+          </div>
+          <div class="progress-wrap" aria-live="polite">
+            <div class="progress-track"><div id="benchProgressBar" class="progress-fill" style="width: 0%"></div></div>
+            <span id="benchProgressText" class="mono small">Progres: 0/0</span>
+          </div>
+        </div>
+      </form>
+
+      <div class="card">
+        <div class="card-head-inline wrap">
+          <div>
+            <h2>Tabel Hasil Benchmark</h2>
+            <p class="muted small">Klik judul kolom untuk mengurutkan. Waktu dalam ms (3 angka penting). Nilai gagal/dilewati ditampilkan sebagai <code>—</code>.</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="exportCsvBtn" class="btn btn-secondary btn-sm" disabled>Unduh CSV</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-goto="grafik">Buka Grafik</button>
+          </div>
+        </div>
+
+        <div id="quickInsightStrip" class="insight-strip hidden"></div>
+
+        <div class="table-wrap">
+          <table class="data-table sortable" id="resultsTable">
+            <thead>
+              <tr>
+                <th data-sort="n" role="button" tabindex="0">n</th>
+                <th data-sort="k" role="button" tabindex="0">k</th>
+                <th>Hasil</th>
+                <th data-sort="digits" role="button" tabindex="0">Digit</th>
+                <th data-sort="iterMedian" role="button" tabindex="0">Iteratif (ms)</th>
+                <th data-sort="recMedian" role="button" tabindex="0">Rekursif (ms)</th>
+                <th data-sort="diffMs" role="button" tabindex="0">Selisih (ms)</th>
+                <th data-sort="speedup" role="button" tabindex="0">Speedup</th>
+                <th data-sort="depth" role="button" tabindex="0">d</th>
+                <th data-sort="status" role="button" tabindex="0">Status</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTbody">
+              <tr>
+                <td colspan="10" class="empty-cell">Belum ada data benchmark. Pilih preset atau masukkan nilai lalu klik <strong>Jalankan</strong>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 4: GRAFIK & ANALISIS (FR-05, FR-06) ==================== -->
+    <section id="section-grafik" class="page-section" aria-labelledby="heading-grafik">
+      <div class="section-head">
+        <div>
+          <h1 id="heading-grafik">Grafik Running Time &amp; Analisis</h1>
+          <p class="muted">Perbandingan median waktu eksekusi iteratif (●) dan rekursif (✕) pada sumbu numerik.</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="exportPngBtn" class="btn btn-secondary btn-sm" disabled>Unduh PNG</button>
+          <button type="button" id="exportCsvFromChartBtn" class="btn btn-ghost btn-sm" disabled>Unduh CSV</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chart-toolbar">
+          <div class="field-group inline">
+            <span class="field-label">Sumbu X</span>
+            <div class="segmented compact">
+              <label class="seg-item"><input type="radio" name="chartAxisX" value="n" checked /><span>n</span></label>
+              <label class="seg-item"><input type="radio" name="chartAxisX" value="k" /><span>k</span></label>
+            </div>
+          </div>
+
+          <div class="field-group inline" id="filterKWrap">
+            <label for="chartFilterK" class="field-label">Seri k</label>
+            <select id="chartFilterK"></select>
+          </div>
+
+          <div class="field-group inline hidden" id="filterNWrap">
+            <label for="chartFilterN" class="field-label">Nilai n</label>
+            <select id="chartFilterN"></select>
+          </div>
+
+          <div class="field-group inline">
+            <span class="field-label">Skala X</span>
+            <div class="segmented compact">
+              <label class="seg-item"><input type="radio" name="scaleX" value="linear" checked /><span>Linear</span></label>
+              <label class="seg-item"><input type="radio" name="scaleX" value="log" /><span>Log</span></label>
+            </div>
+          </div>
+
+          <div class="field-group inline">
+            <span class="field-label">Skala Y</span>
+            <div class="segmented compact">
+              <label class="seg-item"><input type="radio" name="scaleY" value="linear" checked /><span>Linear</span></label>
+              <label class="seg-item"><input type="radio" name="scaleY" value="log" /><span>Log</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-meta-line">
+          <span id="chartEngineBadge" class="chip chip-neutral">Chart.js</span>
+          <span id="chartHintText" class="muted small">Tips: gunakan skala Log–Log untuk membaca orde pertumbuhan.</span>
+        </div>
+
+        <div class="chart-stage">
+          <canvas id="benchmarkChart" aria-label="Grafik perbandingan running time iteratif dan rekursif"></canvas>
+          <div id="chartEmptyOverlay" class="chart-empty">
+            <p>Belum ada data untuk digambar.</p>
+            <button type="button" class="btn btn-primary btn-sm" data-goto="benchmark">Jalankan Benchmark</button>
+          </div>
+          <div id="fallbackTooltip" class="canvas-tooltip hidden" role="tooltip"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Kerangka Analisis Perbandingan (Bab 7.3)</h2>
+        <p class="muted small">Ringkasan otomatis berbasis data aktual pada tabel benchmark. Laporkan apa adanya bila data tidak mendukung hipotesis.</p>
+        <div id="analysisGrid" class="analysis-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span><strong>GroupCount Analyzer</strong> · Tugas Analisis Kompleksitas Algoritma · S1 Informatika, Telkom University Purwokerto</span>
+      <span id="footerMeta" class="mono-subtle"></span>
+    </div>
+  </footer>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Confirmation modal for 10.000 < n <= 20.000 (SKPL Bab 4.2) -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-box">
+      <h3 id="confirmTitle">Konfirmasi Data Sintetis Besar</h3>
+      <p id="confirmText">Data sintetis besar; proses dapat lebih lama. Lanjutkan perhitungan?</p>
+      <div class="btn-row justify-end">
+        <button type="button" id="confirmCancelBtn" class="btn btn-ghost">Batal</button>
+        <button type="button" id="confirmOkBtn" class="btn btn-primary">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart.js CDN (dengan fallback canvas murni otomatis di chart.js jika offline) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="algorithms.js" defer></script>
+  <script src="tests.js" defer></script>
+  <script src="chart.js" defer></script>
+  <script src="ui.js" defer></script>
+</body>
+</html>
